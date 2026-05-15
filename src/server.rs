@@ -702,6 +702,13 @@ pub fn build_app_with_request_tracing(
     enable_transparent_proxy: bool,
     enable_request_tracing: bool,
 ) -> Router {
+    // #region debug-point route-body-limit-startup
+    info!(
+        "debug route body limit config: request_body_limit={}B default_body_limit={}B chat_json_extractor_enabled=true",
+        max_payload_size, max_payload_size
+    );
+    // #endregion debug-point route-body-limit-startup
+
     // Create routes
     let protected_routes = Router::new()
         .route("/generate", post(generate))
@@ -755,8 +762,9 @@ pub fn build_app_with_request_tracing(
         .merge(public_routes)
         .merge(admin_routes)
         .merge(worker_routes)
-        // Request body size limiting
-        .layer(DefaultBodyLimit::max(max_payload_size))
+        // Disable Axum's extractor-local 2MB default and rely on the explicit
+        // global request body limit below for all request paths.
+        .layer(DefaultBodyLimit::disable())
         .layer(tower_http::limit::RequestBodyLimitLayer::new(
             max_payload_size,
         ));
